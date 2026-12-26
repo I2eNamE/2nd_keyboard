@@ -7,21 +7,21 @@ class AutoHotInterception {
 		bitness := A_PtrSize == 8 ? "x64" : "x86"
 		dllName := "interception.dll"
 		if (A_IsCompiled){
-			dllFile := A_LineFile "\..\Lib\" bitness "\" dllName
-			FileCreateDir, Lib
-			FileInstall, Lib\AutoHotInterception.dll, Lib\AutoHotInterception.dll
+			dllFile := A_ScriptDir "\Lib\" bitness "\" dllName
+			FileCreateDir, %A_ScriptDir%\Lib
+			FileInstall, Lib\AutoHotInterception.dll, %A_ScriptDir%\Lib\AutoHotInterception.dll
 			if (bitness == "x86"){
-				FileCreateDir, Lib\x86
-				FileInstall, Lib\x86\interception.dll, Lib\x86\interception.dll
+				FileCreateDir, %A_ScriptDir%\Lib\x86
+				FileInstall, Lib\x86\interception.dll, %A_ScriptDir%\Lib\x86\interception.dll
 			} else {
-				FileCreateDir, Lib\x64
-				FileInstall, Lib\x64\interception.dll, Lib\x64\interception.dll
+				FileCreateDir, %A_ScriptDir%\Lib\x64
+				FileInstall, Lib\x64\interception.dll, %A_ScriptDir%\Lib\x64\interception.dll
 			}
 		} else {
 			dllFile := A_LineFile "\..\" bitness "\" dllName
 		}
 		if (!FileExist(dllFile)) {
-			MsgBox % "Unable to find " dllFile ", exiting...`nYou should extract both x86 and x64 folders from the library folder in interception.zip into AHI's lib folder."
+			MsgBox % "Unable to find " dllFile ", exiting...`nIf running the compiled EXE, make sure it is in a writable folder (not a read-only folder like Program Files).`nOtherwise, extract both x86 and x64 folders from interception.zip into AHI's Lib folder."
 			ExitApp
 		}
 
@@ -36,7 +36,7 @@ class AutoHotInterception {
 
 		dllName := "AutoHotInterception.dll"
 		if (A_IsCompiled){
-			dllFile := A_LineFile "\..\Lib\" dllName
+			dllFile := A_ScriptDir "\Lib\" dllName
 		} else {
 			dllFile := A_LineFile "\..\" dllName
 		}

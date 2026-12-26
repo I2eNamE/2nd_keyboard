@@ -1,0 +1,86 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "macro_keyboard.ahk"
+      - "ui.html"
+      - "Neutron.ahk"
+      - "Lib/**"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download AutoHotkey v1.1 and Ahk2Exe
+        shell: pwsh
+        run: |
+          $ahkDir = Join-Path $env:RUNNER_TEMP "ahk"
+          $compilerDir = Join-Path $ahkDir "Compiler"
+          New-Item -ItemType Directory -Force -Path $compilerDir | Out-Null
+
+          $ahkZip = Join-Path $env:RUNNER_TEMP "AutoHotkey_1.1.37.02.zip"
+          $ahk2exeZip = Join-Path $env:RUNNER_TEMP "Ahk2Exe1.1.37.02a2.zip"
+
+          Invoke-WebRequest -Uri "https://github.com/AutoHotkey/AutoHotkey/releases/download/v1.1.37.02/AutoHotkey_1.1.37.02.zip" -OutFile $ahkZip
+          Expand-Archive -Path $ahkZip -DestinationPath $ahkDir -Force
+
+          Invoke-WebRequest -Uri "https://github.com/AutoHotkey/Ahk2Exe/releases/download/Ahk2Exe1.1.37.02a2/Ahk2Exe1.1.37.02a2.zip" -OutFile $ahk2exeZip
+          Expand-Archive -Path $ahk2exeZip -DestinationPath $compilerDir -Force
+
+          Get-ChildItem -Path $ahkDir -Recurse -Depth 2 | Select-Object FullName
+
+      - name: Compile macro_keyboard.ahk to EXE (Unicode 64-bit)
+        shell: pwsh
+        run: |
+          $ahkDir = Join-Path $env:RUNNER_TEMP "ahk"
+          $ahk2exe = Join-Path $ahkDir "Compiler\Ahk2Exe.exe"
+          $baseBin = Join-Path $ahkDir "Compiler\Unicode 64-bit.bin"
+          if (-not (Test-Path $baseBin)) {
+            $baseBin = Join-Path $ahkDir "AutoHotkeyU64.exe"
+          }
+
+          if (-not (Test-Path $ahk2exe)) { throw "Ahk2Exe.exe not found at $ahk2exe" }
+          if (-not (Test-Path $baseBin)) { throw "AHK base binary not found at $baseBin" }
+
+          $distDir = Join-Path $PWD "dist"
+          New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+
+          $inFile = Join-Path $PWD "macro_keyboard.ahk"
+          $outFile = Join-Path $distDir "MacroKeyboardManager.exe"
+
+          Write-Host "Using compiler: $ahk2exe"
+          Write-Host "Using base: $baseBin"
+
+          $proc = Start-Process -FilePath $ahk2exe -ArgumentList @(
+            "/in", "`"$inFile`"",
+            "/out", "`"$outFile`"",
+            "/base", "`"$baseBin`"",
+            "/compress", "0",
+            "/silent", "verbose"
+          ) -NoNewWindow -Wait -PassThru
+
+          if ($proc.ExitCode -ne 0) {
+            throw "Ahk2Exe exited with code $($proc.ExitCode)"
+          }
+          if (-not (Test-Path $outFile)) {
+            throw "Expected output EXE was not created: $outFile"
+          }
+
+          Get-Item $outFile | Select-Object Name, Length, LastWriteTime
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacroKeyboardManager-Windows-x64
+          path: dist/MacroKeyboardManager.exe
+          if-no-files-found: error

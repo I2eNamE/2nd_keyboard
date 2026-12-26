@@ -1,0 +1,10 @@
+# Personal macro configuration files (may contain sensitive URLs/passwords)
+*.ini
+
+# Compiled executables and build output
+/dist/
+/*.exe
+
+# Backup and temporary files
+*.bak
+*.tmp

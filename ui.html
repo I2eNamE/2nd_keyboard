@@ -220,8 +220,10 @@
         .macro-svg-icon {
             width: 20px;
             height: 20px;
-            opacity: 0.65;
-            transition: opacity 0.2s, transform 0.2s, filter 0.2s;
+            color: #4b5563;
+            opacity: 0.75;
+            transition: opacity 0.2s, transform 0.2s, color 0.2s;
+            display: block;
         }
 
         .macro-item:hover .macro-svg-icon {
@@ -231,7 +233,7 @@
 
         .macro-item.selected .macro-svg-icon {
             opacity: 1;
-            filter: invert(27%) sepia(91%) saturate(2252%) hue-rotate(233deg) brightness(91%) contrast(92%); /* Colorize to Indigo #4f46e5 */
+            color: #4f46e5;
         }
 
         .macro-content {
@@ -378,21 +380,26 @@
     <script>
         function handleKeyDown(e) {
             e.preventDefault();
-            var keyName = e.key;
+            var rawKey = e.key || "";
             var loc = e.location;
             var keyCode = e.keyCode || e.which || 0;
-            
-            // Handle Modifiers (Left/Right distinction via location in IE & Modern Browsers)
-            if (keyName === "Alt") {
+            var keyName = "";
+
+            // Handle Modifiers (Left/Right distinction via location)
+            if (keyCode === 18 || rawKey === "Alt") {
                 keyName = (loc === 2) ? "RAlt" : "LAlt";
-            } else if (keyName === "Control") {
+            } else if (keyCode === 17 || rawKey === "Control") {
                 keyName = (loc === 2) ? "RCtrl" : "LCtrl";
-            } else if (keyName === "Shift") {
+            } else if (keyCode === 16 || rawKey === "Shift") {
                 keyName = (loc === 2) ? "RShift" : "LShift";
-            } else if (keyName === "Win" || keyName === "Meta") {
+            } else if (keyCode === 91) {
+                keyName = "LWin";
+            } else if (keyCode === 92) {
+                keyName = "RWin";
+            } else if (rawKey === "Win" || rawKey === "Meta") {
                 keyName = (loc === 2) ? "RWin" : "LWin";
             }
-            // Handle Numpad keys in older engines like Trident/IE
+            // Handle Numpad keys
             else if (keyCode >= 96 && keyCode <= 105) {
                 keyName = "Numpad" + (keyCode - 96);
             } else if (keyCode === 110) {
@@ -405,28 +412,86 @@
                 keyName = "NumpadSub";
             } else if (keyCode === 107) {
                 keyName = "NumpadAdd";
-            } else if (keyCode === 13 && loc === 3) {
-                keyName = "NumpadEnter";
+            } else if (keyCode === 13) {
+                keyName = (loc === 3) ? "NumpadEnter" : "Enter";
             }
-            // Handle standard key lengths
-            else if (keyName.length === 1) {
-                keyName = keyName.toUpperCase();
-            } else if (keyName === " ") {
-                keyName = "Space";
+            // Standard letters & top-row digits (works even on Thai/non-US layouts)
+            else if (keyCode >= 65 && keyCode <= 90) {
+                keyName = String.fromCharCode(keyCode);
+            } else if (keyCode >= 48 && keyCode <= 57) {
+                keyName = String.fromCharCode(keyCode);
             }
-            
+            // Function keys F1-F24
+            else if (keyCode >= 112 && keyCode <= 135) {
+                keyName = "F" + (keyCode - 111);
+            } else {
+                // Special & OEM keys mapped to valid AutoHotkey v1 key names
+                var keyMap = {
+                    8: "Backspace",
+                    9: "Tab",
+                    19: "Pause",
+                    20: "CapsLock",
+                    27: "Escape",
+                    32: "Space",
+                    33: "PgUp",
+                    34: "PgDn",
+                    35: "End",
+                    36: "Home",
+                    37: "Left",
+                    38: "Up",
+                    39: "Right",
+                    40: "Down",
+                    44: "PrintScreen",
+                    45: "Insert",
+                    46: "Delete",
+                    93: "AppsKey",
+                    144: "NumLock",
+                    145: "ScrollLock",
+                    186: ";",
+                    187: "=",
+                    188: ",",
+                    189: "-",
+                    190: ".",
+                    191: "/",
+                    192: "`",
+                    219: "[",
+                    220: "\\",
+                    221: "]",
+                    222: "'"
+                };
+                if (keyMap[keyCode]) {
+                    keyName = keyMap[keyCode];
+                } else if (rawKey === " " || rawKey === "Spacebar") {
+                    keyName = "Space";
+                } else if (rawKey === "PageUp") {
+                    keyName = "PgUp";
+                } else if (rawKey === "PageDown") {
+                    keyName = "PgDn";
+                } else if (rawKey.indexOf("Arrow") === 0) {
+                    keyName = rawKey.replace("Arrow", "");
+                } else if (rawKey.length === 1) {
+                    keyName = rawKey.toUpperCase();
+                } else {
+                    keyName = rawKey;
+                }
+            }
+
             // Modern browser fallback using e.code if available
             var code = e.code || "";
             if (code) {
                 if (code.indexOf("Numpad") === 0) {
-                    keyName = code;
-                } else if (code.indexOf("Digit") === 0) {
-                    keyName = code.replace("Digit", "");
-                } else if (code.indexOf("Key") === 0) {
-                    keyName = code.replace("Key", "");
+                    var numpadCodeMap = {
+                        NumpadDecimal: "NumpadDot",
+                        NumpadDivide: "NumpadDiv",
+                        NumpadMultiply: "NumpadMult",
+                        NumpadSubtract: "NumpadSub",
+                        NumpadAdd: "NumpadAdd",
+                        NumpadEnter: "NumpadEnter"
+                    };
+                    keyName = numpadCodeMap[code] || code;
                 }
             }
-            
+
             document.getElementById('inputKey').value = keyName;
         }
         
